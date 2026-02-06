@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shumba High | Enterprise Resource Planning</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap'); body { font-family: 'Plus Jakarta Sans', sans-serif; }</style>
+</head>
+<body class="bg-[#0f172a] flex items-center justify-center min-h-screen">
+    <div id="app" class="w-full"></div>
+
+    <script>
+        let currentRole = '';
+        let currentTab = 'dashboard';
+        
+        const schoolDB = {
+            students: [
+                { id: "SHS-001", name: "Tanaka Shumba", grade: "Form 4", house: "Green", sports: "Soccer (Captain)", balance: 650, math: 88, cs: 96, merits: 45, attendance: "98%" },
+                { id: "SHS-002", name: "Kurai T.", grade: "Form 4", house: "Red", sports: "Basketball", balance: 1200, math: 72, cs: 81, merits: 30, attendance: "92%" },
+                { id: "SHS-003", name: "Chenai M.", grade: "Form 3", house: "Blue", sports: "Tennis", balance: 0, math: 95, cs: 99, merits: 60, attendance: "100%" },
+                { id: "SHS-004", name: "Farai Z.", grade: "Form 4", house: "Yellow", sports: "Rugby", balance: 450, math: 65, cs: 75, merits: 12, attendance: "85%" },
+                { id: "SHS-005", name: "Tinashe K.", grade: "Form 1", house: "Green", sports: "Soccer", balance: 1500, math: 80, cs: 85, merits: 25, attendance: "95%" },
+                { id: "SHS-006", name: "Nyasha G.", grade: "Form 2", house: "Red", sports: "Debate", balance: 200, math: 92, cs: 90, merits: 55, attendance: "99%" },
+                { id: "SHS-007", name: "Rudo S.", grade: "Form 4", house: "Blue", sports: "Netball", balance: 800, math: 77, cs: 82, merits: 40, attendance: "94%" },
+                { id: "SHS-008", name: "Blessing M.", grade: "Form 3", house: "Yellow", sports: "Soccer", balance: 0, math: 85, cs: 88, merits: 35, attendance: "97%" },
+                { id: "SHS-009", name: "Simba P.", grade: "Form 2", house: "Green", sports: "Cricket", balance: 300, math: 70, cs: 74, merits: 20, attendance: "88%" },
+                { id: "SHS-010", name: "Tafadzwa L.", grade: "Form 1", house: "Red", sports: "Swimming", balance: 1100, math: 82, cs: 79, merits: 15, attendance: "91%" }
+            ],
+            staff: [
+                { name: "Mr. Sibanda", dept: "Comp Sci", status: "Active" },
+                { name: "Mrs. Moyo", dept: "Mathematics", status: "Active" },
+                { name: "Mr. Phiri", dept: "Physics", status: "On Leave" },
+                { name: "Ms. Gumbo", dept: "English", status: "Active" }
+            ],
+            transactions: [
+                { date: "05 Feb", student: "Chenai M.", ref: "EC-2022", amt: 1500, method: "EcoCash" },
+                { date: "04 Feb", student: "Farai Z.", ref: "BNK-102", amt: 800, method: "Bank Transfer" },
+                { date: "03 Feb", student: "Tanaka S.", ref: "EC-1192", amt: 450, method: "EcoCash" },
+                { date: "01 Feb", student: "Nyasha G.", ref: "CASH-09", amt: 500, method: "Cash" }
+            ],
+            securityLogs: [
+                { time: "10:45", user: "Bursar", event: "Modified Fee Structure: Term 1" },
+                { time: "09:12", user: "Teacher (Moyo)", event: "Bulk Grade Entry: Form 4 Math" },
+                { time: "08:05", user: "Admin", event: "New Staff Registered: Mr. Sibanda" }
+            ]
+        };
+
+        function showLogin() {
+            currentTab = 'dashboard';
+            document.body.className = "bg-[#0f172a] flex items-center justify-center min-h-screen";
+            document.getElementById('app').innerHTML = `
+            <div class="max-w-2xl w-full bg-white p-12 rounded-[3.5rem] shadow-2xl border-t-[12px] border-indigo-600">
+                <div class="text-center mb-10">
+                    <h1 class="text-3xl font-black text-slate-900 tracking-tight underline decoration-indigo-500">Shumba High School</h1>
+                    <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] mt-3">Enterprise Access Management</p>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-8 bg-slate-50 p-6 rounded-3xl border border-slate-100 text-[11px] font-bold">
+                    <div class="space-y-1"><p class="text-indigo-600">Admin Roles</p><p>• headmaster</p><p>• bursar</p></div>
+                    <div class="space-y-1 border-l pl-4 border-slate-200"><p class="text-indigo-600">User Roles</p><p>• teacher</p><p>• parent / student</p></div>
+                </div>
+                <div class="max-w-sm mx-auto space-y-4">
+                    <input id="u" type="text" placeholder="Username" class="w-full p-5 bg-slate-50 border border-slate-200 rounded-2xl outline-none font-bold text-slate-700">
+                    <input id="p" type="password" placeholder="Password (1234)" class="w-full p-5 bg-slate-50 border border-slate-200 rounded-2xl outline-none font-bold text-slate-700">
+                    <button onclick="handleLogin()" class="w-full bg-slate-900 text-white py-5 rounded-2xl font-black tracking-[0.2em] hover:bg-indigo-600 transition-all shadow-xl">SECURE LOGIN</button>
+                </div>
+            </div>`;
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('u').value.toLowerCase();
+            const pass = document.getElementById('p').value;
+            if (['headmaster', 'bursar', 'teacher', 'parent', 'student'].includes(user) && pass === '1234') {
+                currentRole = user; renderApp();
+            } else { alert("Use password 1234"); }
+        }
+
+        function renderApp() {
+            document.body.className = "bg-slate-50 min-h-screen";
+            document.getElementById('app').innerHTML = `
+            <div class="flex min-h-screen">
+                <aside class="w-80 bg-slate-900 text-white p-10 flex flex-col fixed h-full shadow-2xl overflow-y-auto">
+                    <div class="mb-12"><h2 class="text-2xl font-black italic text-indigo-400">SHUMBA</h2><p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mt-1 italic">Enterprise Solutions</p></div>
+                    <nav class="flex-1 space-y-4">
+                        <button onclick="switchTab('dashboard')" class="w-full flex items-center gap-4 text-[11px] font-black uppercase tracking-widest p-4 rounded-2xl transition-all ${currentTab==='dashboard'?'bg-indigo-600 text-white shadow-xl shadow-indigo-900/40':'text-slate-500 hover:text-white'}"><i class="fas fa-chart-pie"></i> Dashboard</button>
+                        <button onclick="switchTab('students')" class="w-full flex items-center gap-4 text-[11px] font-black uppercase tracking-widest p-4 rounded-2xl transition-all ${currentTab==='students'?'bg-indigo-600 text-white shadow-xl shadow-indigo-900/40':'text-slate-500 hover:text-white'}"><i class="fas fa-user-graduate"></i> Students (${schoolDB.students.length})</button>
+                        ${['headmaster', 'bursar'].includes(currentRole) ? `<button onclick="switchTab('finance')" class="w-full flex items-center gap-4 text-[11px] font-black uppercase tracking-widest p-4 rounded-2xl transition-all ${currentTab==='finance'?'bg-indigo-600 text-white shadow-xl shadow-indigo-900/40':'text-slate-500 hover:text-white'}"><i class="fas fa-file-invoice-dollar"></i> Finance Ledger</button>` : ''}
+                    </nav>
+                    <button onclick="showLogin()" class="text-rose-400 font-black text-[10px] tracking-widest uppercase mt-auto flex items-center gap-2 hover:text-rose-300 transition-colors"><i class="fas fa-power-off"></i> Logout System</button>
+                </aside>
+                <main class="ml-80 flex-1 p-16 overflow-y-auto">
+                    <header class="flex justify-between items-center mb-12">
+                        <div><h1 class="text-5xl font-black text-slate-900 uppercase tracking-tighter italic">${currentTab}</h1><p class="text-indigo-600 font-bold text-xs uppercase tracking-widest mt-2">Active Perspective: ${currentRole}</p></div>
+                    </header>
+                    <div id="contentArea"></div>
+                </main>
+            </div>`;
+            loadContent();
+        }
+
+        function switchTab(t) { currentTab = t; renderApp(); }
+
+        function loadContent() {
+            const area = document.getElementById('contentArea');
+            if (currentTab === 'dashboard') {
+                area.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    <div class="bg-white p-12 rounded-[4rem] shadow-sm border border-slate-100"><h3 class="text-[10px] font-black text-slate-400 uppercase mb-10 tracking-widest text-indigo-500">School Revenue & Growth</h3><canvas id="revChart" height="150"></canvas></div>
+                    <div class="space-y-6">
+                        <div class="bg-slate-900 text-white p-10 rounded-[3rem] shadow-2xl relative overflow-hidden border-b-8 border-indigo-600">
+                             <h3 class="text-indigo-400 text-[10px] font-black uppercase mb-8 tracking-widest">Operational Status</h3>
+                             <div class="grid grid-cols-2 gap-4 text-center">
+                                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 font-bold"><p class="text-3xl text-white">98%</p><p class="text-[9px] text-slate-500 uppercase mt-1">Staff Present</p></div>
+                                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 font-bold"><p class="text-3xl text-emerald-500">84%</p><p class="text-[9px] text-slate-500 uppercase mt-1">Fee Collection</p></div>
+                             </div>
+                        </div>
+                        ${currentRole === 'headmaster' ? `
+                        <div class="bg-white p-10 rounded-[3rem] shadow-sm border border-slate-100">
+                            <h3 class="text-[10px] font-black text-slate-400 uppercase mb-8 tracking-widest text-rose-500">Security Audit Logs</h3>
+                            <div class="space-y-3 font-bold text-xs text-slate-500 italic">
+                                ${schoolDB.securityLogs.map(l => '<p class="flex justify-between"><span>• ' + l.event + '</span><span class="text-slate-300 uppercase text-[9px]">' + l.time + '</span></p>').join('')}
+                            </div>
+                        </div>` : ''}
+                    </div>
+                </div>`;
+                initChart();
+            } else if (currentTab === 'students') {
+                area.innerHTML = `
+                <div class="bg-white p-10 rounded-[4rem] shadow-sm border border-slate-100">
+                    <table class="w-full text-left">
+                        <thead><tr class="text-[10px] font-black text-slate-400 uppercase border-b border-slate-50 pb-8"><th class="pb-8">Student Name</th><th>Student ID</th><th>House</th><th>Current Profile</th></tr></thead>
+                        <tbody class="text-sm font-bold text-slate-700">
+                            ${schoolDB.students.map(s => `
+                            <tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-all">
+                                <td class="py-8">${s.name}</td>
+                                <td class="text-slate-300 font-normal text-xs uppercase italic">${s.id}</td>
+                                <td><span class="px-4 py-1.5 rounded-full text-[9px] font-black text-white uppercase tracking-widest" style="background:${s.house.toLowerCase()}">${s.house} House</span></td>
+                                <td><button onclick="viewProfile('${s.id}')" class="text-indigo-600 font-black text-[10px] uppercase tracking-widest underline decoration-2 decoration-indigo-200">Open secure record</button></td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+            } else if (currentTab === 'finance') {
+                area.innerHTML = `
+                <div class="bg-white p-12 rounded-[4rem] shadow-sm border border-slate-100">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase mb-12 tracking-widest text-center">Bank & Mobile Money Reconciliation</h3>
+                    <div class="space-y-6">
+                        ${schoolDB.transactions.map(t => `
+                            <div class="flex justify-between items-center p-8 bg-slate-50 rounded-[2.5rem] border border-slate-100 hover:shadow-lg transition-all">
+                                <div class="flex items-center gap-6">
+                                    <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-sm text-xl"><i class="fas fa-receipt text-indigo-300"></i></div>
+                                    <div><p class="text-xs font-black text-slate-400 uppercase mb-1">${t.date} • ${t.method}</p><p class="text-lg font-black text-slate-800 tracking-tight">${t.student}</p></div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-2xl font-black text-indigo-600 tracking-tighter italic">$${t.amt}</p>
+                                    <p class="text-[9px] font-black text-emerald-500 uppercase tracking-widest">Ref: ${t.ref}</p>
+                                </div>
+                            </div>`).join('')}
+                    </div>
+                </div>`;
+            }
+        }
+
+        function viewProfile(id) {
+            const s = schoolDB.students.find(x => x.id === id);
+            const area = document.getElementById('contentArea');
+            area.innerHTML = `
+            <div class="space-y-12 animate-in slide-in-from-bottom-6 duration-700">
+                <button onclick="switchTab('students')" class="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600"><i class="fas fa-arrow-left mr-3"></i> Return to Directory</button>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    ${(currentRole !== 'teacher') ? `
+                    <div class="bg-white p-12 rounded-[4rem] shadow-sm border border-slate-100 border-t-[12px] border-emerald-500">
+                        <p class="text-[10px] font-black text-slate-400 uppercase mb-10 tracking-widest font-serif italic">Restricted Finance View: ${s.name}</p>
+                        <div class="flex justify-between items-end pb-12 mb-12 border-b border-slate-50">
+                            <div><p class="text-5xl font-black text-slate-900 tracking-tighter">$${s.balance}</p><p class="text-[10px] font-black text-rose-500 uppercase tracking-[0.2em] mt-3">Outstanding Arrears</p></div>
+                            <div class="text-right"><p class="text-emerald-500 text-[10px] font-black uppercase mb-1 tracking-widest">Paid</p><p class="text-2xl font-black text-emerald-600 tracking-tighter">$${s.paid}</p></div>
+                        </div>
+                        ${currentRole === 'student' || currentRole === 'parent' ? '<button class="w-full bg-slate-900 text-white py-6 rounded-[2.5rem] font-black text-xs tracking-[0.2em] shadow-2xl hover:bg-indigo-600">PROCEED TO ECOCASH PORTAL</button>' : ''}
+                    </div>` : '<div class="bg-white p-12 rounded-[4rem] text-center border-4 border-dashed border-slate-100 flex flex-col justify-center"><i class="fas fa-lock text-slate-200 text-6xl mb-6"></i><p class="text-slate-300 font-black uppercase text-xs">Financial records restricted for Academic Staff</p></div>'}
+                    
+                    ${(currentRole !== 'bursar') ? `
+                    <div class="bg-white p-12 rounded-[4rem] shadow-sm border border-slate-100 border-t-[12px] border-indigo-500">
+                        <p class="text-[10px] font-black text-indigo-400 uppercase mb-10 tracking-widest font-serif italic">Encrypted Academic Record: ${s.name}</p>
+                        <div class="grid grid-cols-2 gap-6 mb-12">
+                            <div class="p-8 bg-slate-50 rounded-[2.5rem] text-center border border-slate-100 shadow-sm transition-transform hover:scale-105"><p class="text-4xl font-black text-slate-800">${s.math}%</p><p class="text-[9px] font-black uppercase text-slate-400 mt-3 underline decoration-indigo-200">Mathematics</p></div>
+                            <div class="p-8 bg-slate-50 rounded-[2.5rem] text-center border border-slate-100 shadow-sm transition-transform hover:scale-105"><p class="text-4xl font-black text-slate-800">${s.merits}</p><p class="text-[9px] font-black uppercase text-slate-400 mt-3 underline decoration-indigo-200">Merits</p></div>
+                        </div>
+                        <div class="p-8 bg-indigo-50 border-l-[12px] border-indigo-600 rounded-r-[3rem] font-black text-indigo-900 text-sm italic shadow-sm flex items-center justify-between">
+                            <span>Activity: ${s.sports}</span>
+                            <i class="fas fa-futbol text-indigo-200 text-2xl"></i>
+                        </div>
+                    </div>` : '<div class="bg-white p-12 rounded-[4rem] text-center border-4 border-dashed border-slate-100 flex flex-col justify-center"><i class="fas fa-lock text-slate-200 text-6xl mb-6"></i><p class="text-slate-300 font-black uppercase text-xs">Academic profiles restricted for Financial Staff</p></div>'}
+                </div>
+            </div>`;
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('revChart').getContext('2d');
+            new Chart(ctx, { type: 'line', data: { labels: ['T1-2025', 'T2-2025', 'T3-2025', 'T1-2026'], datasets: [{ label: 'Revenue', data: [12000, 15000, 18500, 22000], borderColor: '#4f46e5', tension: 0.4, fill: true, backgroundColor: 'rgba(79, 70, 229, 0.05)' }] }, options: { plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false } } } } });
+        }
+        showLogin();
+    </script>
+</body>
+</html>
